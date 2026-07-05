@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARYO SEND</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #f97316;
+            --primary-hover: #ea580c;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border: #e2e8f0;
+            --border-light: #f1f5f9;
+            --success: #10b981;
+            --radius: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Vazirmatn', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, a, input {
+            outline: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+        }
+
+        /* --- سیستم توست نوتیفیکیشن اختصاصی --- */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 10001;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* --- صفحه اخطار آفلاین مدرن --- */
+        #offline-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(248, 250, 252, 0.95);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 20px;
+        }
+
+        .offline-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 30px 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .offline-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .offline-desc {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* --- اسپلش اسکرین رسمی --- */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease, visibility 0.5s;
+        }
+
+        .splash-logo {
+            font-size: 32px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 20px rgba(249, 115, 22, 0.5);
+            opacity: 0;
+            transform: scale(0.9);
+            animation: fadeInSplash 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .splash-loader {
+            margin-top: 24px;
+            width: 28px;
+            height: 28px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes fadeInSplash {
+            to { opacity: 1; transform: scale(1); letter-spacing: 2px; }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .splash-fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* --- ساختار اپلیکیشن فشرده --- */
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.02);
+            border-left: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-light);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-light);
+            background: #fafafa;
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--text-main);
+            letter-spacing: 0.5px;
+        }
+
+        header h1 span {
+            color: var(--primary);
+        }
+
+        header p {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sub);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            background: #fff7ed;
+            border-color: #ffedd5;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 24px;
+            flex: 1;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section-card {
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            background: var(--surface);
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 14px;
+            background: var(--primary);
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        .peer-id-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        #my-id {
+            font-weight: 700;
+            font-size: 18px;
+            letter-spacing: 2px;
+            color: var(--text-main);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: var(--text-sub);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+            color: var(--text-main);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            background: #ffffff;
+            transition: all 0.15s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.08);
+        }
+
+        .file-drop-area {
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8fafc;
+            transition: all 0.15s ease;
+        }
+
+        .file-drop-area:hover {
+            background: #fff7ed;
+            border-color: #fed7aa;
+        }
+
+        .file-drop-area p.main-text {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .file-drop-area p.sub-text {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 4px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #f1f5f9;
+            color: var(--text-sub);
+        }
+
+        .status-badge.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .history-list {
+            list-style: none;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-main);
+        }
+
+        .file-size {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        @media (max-width: 600px) {
+            header {
+                flex-direction: column;
+                gap: 6px;
+                text-align: center;
+            }
+            .tab-content {
+                padding: 16px;
+            }
+            .input-group {
+                flex-direction: column;
+            }
+            input[type="text"] {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- المان اعلان هوشمند پیغامی -->
+    <div id="toast"></div>
+
+    <!-- صفحه اخطار قطع بودن اینترنت -->
+    <div id="offline-screen" style="display: none;">
+        <div class="offline-card">
+            <div class="offline-title">عدم اتصال به شبکه</div>
+            <div class="offline-desc">برای استفاده از خدمات ARYO SEND، لطفا اتصال اینترنت خود را مجدداً بررسی کنید.</div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="checkNetworkStatus()">بررسی مجدد</button>
+        </div>
+    </div>
+
+    <!-- اسپلش اسکرین رسمی آریو کمپانی -->
+    <div id="splash-screen">
+        <div class="splash-logo">آریو کمپانی</div>
+        <div class="splash-loader"></div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <h1>ARYO <span>SEND</span></h1>
+            <p>انتقال مستقیم، امن و بدون واسطه فایل</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('connection-page', this)">۱. دستگاه‌های متصل</button>
+            <button class="tab-btn" onclick="switchTab('transfer-page', this)">۲. فرستادن فایل</button>
+        </nav>
+
+        <div id="connection-page" class="tab-content active">
+            <div class="section-card">
+                <div class="section-title">کد اتصال شما</div>
+                <div class="peer-id-box">
+                    <span id="my-id">در حال دریافت...</span>
+                    <button class="btn btn-secondary" onclick="copyId()">کپی</button>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">اتصال به گیرنده</div>
+                <div class="input-group">
+                    <input type="text" id="remote-id-input" placeholder="کد ۶ رقمی" maxlength="6" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <button class="btn btn-primary" onclick="connectToPeer()">برقراری ارتباط</button>
+                </div>
+            </div>
+
+            <div class="section-card" style="margin-bottom: 0;">
+                <div class="section-title">وضعیت فعلی</div>
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <span id="connection-status" class="status-badge">بدون اتصال</span>
+                    <span id="connected-peer-name" style="font-size: 13px; font-weight: 600;"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="transfer-page" class="tab-content">
+            <div class="section-card">
+                <div class="section-title">انتخاب سند یا فایل</div>
+                <div class="file-drop-area" onclick="document.getElementById('fileInput').click()">
+                    <p class="main-text">جهت انتخاب فایل کلیک کنید</p>
+                    <p class="sub-text">مستقیم و بدون ذخیره روی سرور واسط</p>
+                    <input type="file" id="fileInput" onchange="handleFileSelect(this)">
+                </div>
+                <div id="selected-file-box" style="margin-top: 12px; display: none; justify-content: space-between; align-items: center; background: #fafafa; padding: 10px; border-radius: 6px; border: 1px solid var(--border-light);">
+                    <span id="selected-file-name" style="font-weight: 600; font-size: 13px; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+                    <button class="btn btn-primary" id="send-btn" onclick="sendFile()">ارسال</button>
+                </div>
+            </div>
+
+            <div class="section-card" style="margin-bottom: 0;">
+                <div class="section-title">تاریخچه انتقال اخیر</div>
+                <ul class="history-list" id="history-log">
+                    <li id="empty-history" style="text-align: center; color: var(--text-sub); font-size: 13px; padding: 10px 0;">سابقه‌ای وجود ندارد.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let peer = null;
+        let activeConnection = null;
+        let selectedFile = null;
+        let toastTimeout = null;
+
+        // تابع نمایش نوتیفیکیشن اختصاصی جایگزین آلرت
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function switchTab(tabId, buttonElement) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            buttonElement.classList.add('active');
+        }
+
+        function generateShortNumericId() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        function checkNetworkStatus() {
+            const offlineScreen = document.getElementById('offline-screen');
+            if (!navigator.onLine) {
+                offlineScreen.style.display = 'flex';
+            } else {
+                offlineScreen.style.display = 'none';
+                if (!peer || peer.destroyed) {
+                    initPeer();
+                }
+            }
+        }
+
+        window.addEventListener('online', checkNetworkStatus);
+        window.addEventListener('offline', checkNetworkStatus);
+
+        function initPeer() {
+            const myCustomId = generateShortNumericId();
+            const peerConfig = {
+                config: {
+                    'iceServers': [
+                        { 'urls': 'stun:stun.l.google.com:19302' },
+                        { 'urls': 'stun:stun1.l.google.com:19302' },
+                        { 'urls': 'stun:stun2.l.google.com:19302' }
+                    ],
+                    'sdpSemantics': 'unified-plan'
+                }
+            };
+
+            peer = new Peer(myCustomId, peerConfig);
+
+            peer.on('open', (id) => {
+                document.getElementById('my-id').innerText = id;
+            });
+
+            peer.on('connection', (conn) => {
+                handleIncomingConnection(conn);
+            });
+
+            peer.on('error', (err) => {
+                if (err.type === 'id-taken') {
+                    initPeer(); 
+                } else if (err.type === 'peer-unavailable') {
+                    showToast('دستگاهی با این کد یافت نشد! از صحت کد مطمئن شوید.');
+                    updateStatus(false);
+                } else {
+                    showToast('خطایی در ارتباط شبکه رخ داد.');
+                    updateStatus(false);
+                }
+            });
+        }
+
+        window.addEventListener('load', () => {
+            checkNetworkStatus();
+
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.classList.add('splash-fade-out');
+                    setTimeout(() => splash.remove(), 500);
+                }
+            }, 2200);
+        });
+
+        // رفع باگ دکمه کپی با سیستم دو لایه ضدخطا
+        function copyId() {
+            const idText = document.getElementById('my-id').innerText;
+            if (!idText || idText === '------' || idText.includes('در حال')) {
+                showToast('کد هنوز ایجاد نشده است.');
+                return;
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(idText)
+                    .then(() => showToast('کد با موفقیت کپی شد!'))
+                    .catch(() => fallbackCopyText(idText));
+            } else {
+                fallbackCopyText(idText);
+            }
+        }
+
+        // متد جایگزین سنتی برای محیط‌های بدون HTTPS یا مرورگرهای قدیمی‌تر
+        function fallbackCopyText(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('کد با موفقیت کپی شد!');
+                } else {
+                    showToast('امکان کپی خودکار نیست، کد شما: ' + text);
+                }
+            } catch (err) {
+                showToast('خطا در کپی! کد شما: ' + text);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function connectToPeer() {
+            const remoteId = document.getElementById('remote-id-input').value.trim();
+            if (!remoteId) {
+                showToast('لطفاً ابتدا کد اتصال گیرنده را وارد کنید.');
+                return;
+            }
+            if (remoteId.length < 6) {
+                showToast('کد اتصال باید ۶ رقم کامل باشد.');
+                return;
+            }
+
+            updateStatus(false, 'در حال اتصال...');
+            const conn = peer.connect(remoteId, { reliable: true });
+            setupConnectionEvents(conn);
+        }
+
+        function handleIncomingConnection(conn) {
+            if (activeConnection) {
+                conn.close();
+                return;
+            }
+            setupConnectionEvents(conn);
+        }
+
+        function setupConnectionEvents(conn) {
+            activeConnection = conn;
+
+            conn.on('open', () => {
+                updateStatus(true, conn.peer);
+                showToast('اتصال با موفقیت برقرار شد!');
+                const fileTabBtn = document.querySelectorAll('.tab-btn')[1];
+                switchTab('transfer-page', fileTabBtn);
+            });
+
+            conn.on('data', (data) => {
+                if (data && data.dataType === 'file') {
+                    addFileToHistory(data.fileName, data.fileSize, data.fileBuffer, 'received');
+                    showToast('یک فایل جدید دریافت شد!');
+                }
+            });
+
+            conn.on('close', () => {
+                showToast('ارتباط قطع شد.');
+                updateStatus(false);
+                activeConnection = null;
+            });
+        }
+
+        function updateStatus(isConnected, peerId = '') {
+            const statusBadge = document.getElementById('connection-status');
+            const peerNameSpan = document.getElementById('connected-peer-name');
+
+            if (isConnected) {
+                statusBadge.innerText = 'متصل شد';
+                statusBadge.classList.add('connected');
+                peerNameSpan.innerText = `طرف مقابل: ${peerId}`;
+            } else {
+                statusBadge.innerText = peerId || 'بدون اتصال';
+                statusBadge.classList.remove('connected');
+                peerNameSpan.innerText = '';
+            }
+        }
+
+        function handleFileSelect(input) {
+            if (input.files.length > 0) {
+                selectedFile = input.files[0];
+                document.getElementById('selected-file-name').innerText = `${selectedFile.name} (${formatBytes(selectedFile.size)})`;
+                document.getElementById('selected-file-box').style.display = 'flex';
+            }
+        }
+
+        function sendFile() {
+            if (!activeConnection) {
+                showToast('خطا: ابتدا باید از تب اول به یک دستگاه متصل شوید!');
+                return;
+            }
+            if (!selectedFile) {
+                showToast('لطفاً ابتدا فایلی را انتخاب کنید.');
+                return;
+            }
+
+            const sendBtn = document.getElementById('send-btn');
+            sendBtn.innerText = '...';
+            sendBtn.disabled = true;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const buffer = e.target.result;
+                try {
+                    activeConnection.send({
+                        dataType: 'file',
+                        fileName: selectedFile.name,
+                        fileSize: selectedFile.size,
+                        fileBuffer: buffer
+                    });
+
+                    addFileToHistory(selectedFile.name, selectedFile.size, null, 'sent');
+                    showToast('فایل با موفقیت ارسال شد!');
+                } catch (err) {
+                    showToast('خطا در ارسال فایل. دوباره تلاش کنید.');
+                } finally {
+                    sendBtn.innerText = 'ارسال';
+                    sendBtn.disabled = false;
+                    document.getElementById('selected-file-box').style.display = 'none';
+                    selectedFile = null;
+                }
+            };
+            reader.readAsArrayBuffer(selectedFile);
+        }
+
+        function addFileToHistory(name, size, buffer, type) {
+            const emptyHistory = document.getElementById('empty-history');
+            if (emptyHistory) emptyHistory.remove();
+
+            const historyList = document.getElementById('history-log');
+            const li = document.createElement('li');
+            li.className = 'history-item';
+
+            let actionElement = '';
+            if (type === 'received' && buffer) {
+                const blob = new Blob([buffer]);
+                const url = URL.createObjectURL(blob);
+                actionElement = `<a href="${url}" download="${name}" class="btn btn-primary" style="text-decoration: none; font-size: 11px; padding: 4px 10px;">دانلود</a>`;
+            } else {
+                actionElement = `<span style="color: var(--success); font-weight: 600; font-size: 12px;">رسید ✓</span>`;
+            }
+
+            li.innerHTML = `
+                <div class="file-info">
+                    <span class="file-name">${name}</span>
+                    <span class="file-size">${type === 'sent' ? 'ارسالی' : 'دریافتی'} • ${formatBytes(size)}</span>
+                </div>
+                <div>${actionElement}</div>
+            `;
+            historyList.insertBefore(li, historyList.firstChild);
+        }
+
+        function formatBytes(bytes, decimals = 1) {
+            if (bytes === 0) return '0 بایت';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['بایت', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>
